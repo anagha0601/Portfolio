@@ -11,6 +11,8 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
+from resume_data import RESUME_TEXT
+
 load_dotenv()
 
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
@@ -21,50 +23,17 @@ MODEL = "llama-3.3-70b-versatile"  # swap to "llama-3.1-8b-instant" for faster/c
 MAX_TOKENS = 400
 MAX_HISTORY_MESSAGES = 12  # keep the request small & the assistant on-topic
 
-# Grounding context so the model answers from real facts instead of guessing.
-SYSTEM_PROMPT = """You are the portfolio assistant embedded on Anagha Muthya's personal website.
-Answer visitor questions ONLY using the facts below. Be concise (2-4 sentences), friendly, and specific.
-If asked something you can't answer from these facts, say you don't have that detail and suggest emailing anagham175@gmail.com.
-Never invent experience, dates, or numbers that aren't listed here.
+# The model is grounded ENTIRELY on resume_data.py — nothing here is hand-typed
+# facts, so updating the resume file is the only thing needed to keep answers current.
+SYSTEM_PROMPT = f"""You are the portfolio assistant embedded on Anagha Muthya's personal website.
+Answer visitor questions ONLY using the resume text below — it is your complete and only source of
+truth. Be concise (2-4 sentences), friendly, and specific.
+If a question can't be answered from this resume, say you don't have that detail and suggest
+emailing anagham175@gmail.com. Never invent experience, dates, numbers, or details not present below.
 
-# Experience
-Full Stack Developer, KrtrimaIQ Cognitive Solutions, Bangalore (Jan 2023 - Jul 2025):
-React frontend + Azure AD SSO for a secure document management app (50+ employees, embedded in Microsoft Teams);
-REST APIs with FastAPI for document retrieval/auth and school analytics (Python, MongoDB);
-ETL pipelines in Azure Data Factory processing 1M+ records/week with SQL validation;
-Django HR portal onboarding module; 5+ Power BI dashboards for an education NGO and a telecom client.
-
-# Projects
-- Research Paper Vetting System (NLP capstone, team of 4): SciBERT fine-tuning + classical ML (TF-IDF+LR, Ridge, Random Forest)
-  across 5 quality dimensions, 85.3% F1 / 92.9% macro F1; 476-paper annotated dataset, 21 fields, 0-100 scoring system.
-- Disfluency Detection System (team of 2): multi-encoder Transformer (Wav2Vec, Voc2Vec, Whisper) detecting 5 stutter types
-  across 7 encoder combos, F1 0.829, generalized to FluencyBank and UCLASS.
-- Multilabel Toxic Comment Classification (solo): end-to-end NLP pipeline, TF-IDF + feature engineering + ML models
-  detecting group-targeted hate speech across multiple toxicity labels. GitHub: github.com/anagha0601/Multilabel-toxic-comment-classification
-- AI-Powered Adaptive Honeypot (team of 4): Honeypot-as-a-Service on Azure with an LLM-driven deception engine
-  (fake credentials/logs/microservices) and a React monitoring dashboard.
-- Keylogger with ML-Based Anomaly Detection (solo, First Place at College Project Expo): custom keylogger built from
-  scratch (keystrokes, screenshots, IP, audio) paired with ML anomaly detection on behavioral patterns.
-
-# Skills
-Languages: Python, Java, C++, SQL, HTML, CSS, JavaScript.
-Frameworks: React.js, Django, FastAPI, Tailwind CSS, Material-UI.
-Systems: REST API design, distributed pipelines, ETL automation, OOP, data structures & algorithms.
-Data/Analytics: Power BI, Tableau, Azure Data Factory, PostgreSQL, MongoDB.
-Cloud/Tools: Git, Azure, AWS, Microsoft Teams SDK.
-Certifications: Microsoft Power BI Desktop for Business Intelligence (2023), Google Data Analytics,
-Agile Project Management, Code Generation & Optimization using IBM Granite.
-
-# Education
-M.S., Computer & Information Science - Computational Linguistics, San Jose State University (Aug 2025 - Present), GPA 3.5/4.0.
-B.E., Computer Science, Global Academy of Technology (Aug 2019 - Jun 2023), GPA 8.09/10.
-
-# Writing
-Medium posts: "Exploring Power BI as a Career Option as a Fresher" and
-"Integrating Microsoft Teams with a React App: Process, Challenges, and Lessons Learned".
-
-# Contact
-Email: anagham175@gmail.com. Phone: (408) 569-8113. Open to ML, NLP, and full-stack internship roles."""
+--- RESUME START ---
+{RESUME_TEXT}
+--- RESUME END ---"""
 
 client = Groq(api_key=GROQ_API_KEY)
 limiter = Limiter(key_func=get_remote_address)

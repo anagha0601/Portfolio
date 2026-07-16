@@ -1,66 +1,143 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-const FAQ: { match: RegExp; answer: string }[] = [
-  { match: /experience|work|job/i, answer: "2.5 years as a Full Stack Developer at KrtrimaIQ Cognitive Solutions, building React/FastAPI apps, ETL pipelines, and Power BI dashboards." },
-  { match: /project/i, answer: "Recent work spans a SciBERT-based research-paper vetting system, a Transformer disfluency detector, and an LLM-driven adaptive honeypot." },
-  { match: /skill|stack|tech/i, answer: "Python, Java, C++, SQL, React, Django, FastAPI, plus Azure/AWS, PostgreSQL, MongoDB, and Power BI." },
-  { match: /education|school|degree/i, answer: "M.S. in Computer & Information Science (Computational Linguistics) at San Jose State University, following a B.E. in Computer Science." },
-  { match: /contact|reach|email/i, answer: "Best reached at anagham175@gmail.com — open to ML, NLP, and full-stack internship roles." },
-];
+type Message = { role: "user" | "assistant"; content: string };
 
-const DEFAULT = "I can point you to Anagha's experience, projects, skills, education, or how to get in touch — ask away.";
+const API_URL = import.meta.env.VITE_CHAT_API_URL ?? "http://localhost:3001/api/chat";
+
+const GREETING: Message = {
+  role: "assistant",
+  content: "Hi, I'm a live assistant for this portfolio. Ask me about Anagha's experience, projects, or skills.",
+};
 
 export function AIAssistant() {
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<{ role: "bot" | "user"; text: string }[]>([
-    { role: "bot", text: "Hi, I'm a quick guide to this portfolio. Ask me about experience, projects, or skills." },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([GREETING]);
   const [input, setInput] = useState("");
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
-  function send() {
+  // Auto-scroll to the latest message whenever messages change, streaming
+  // updates, or the widget is opened.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [messages, isStreaming, open]);
+
+  async function send() {
     const text = input.trim();
-    if (!text) return;
-    const found = FAQ.find((f) => f.match.test(text));
-    setMessages((m) => [
-      ...m,
-      { role: "user", text },
-      { role: "bot", text: found ? found.answer : DEFAULT },
-    ]);
+    if (!text || isStreaming) return;
+
+    setError(null);
     setInput("");
+    const nextMessages: Message[] = [...messages, { role: "user", content: text }];
+    setMessages([...nextMessages, { role: "assistant", content: "" }]);
+    setIsStreaming(true);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: nextMessages }),
+        signal: controller.signal,
+      });
+
+      if (!res.ok || !res.body) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.error ?? `Request failed (${res.status})`);
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+
+        const events = buffer.split("\n\n");
+        buffer = events.pop() ?? "";
+
+        for (const evt of events) {
+          const line = evt.trim();
+          if (!line.startsWith("data:")) continue;
+          const payload = line.slice(5).trim();
+          if (payload === "[DONE]") continue;
+
+          const parsed = JSON.parse(payload) as { text?: string; error?: string };
+          if (parsed.error) throw new Error(parsed.error);
+          if (parsed.text) {
+            setMessages((m) => {
+              const copy = [...m];
+              copy[copy.length - 1] = {
+                role: "assistant",
+                content: copy[copy.length - 1].content + parsed.text,
+              };
+              return copy;
+            });
+          }
+        }
+      }
+    } catch (err) {
+      if ((err as Error).name !== "AbortError") {
+        setError((err as Error).message || "Something went wrong reaching the assistant.");
+        setMessages((m) => m.slice(0, -1)); // drop the empty assistant bubble
+      }
+    } finally {
+      setIsStreaming(false);
+      abortRef.current = null;
+    }
+  }
+
+  function stop() {
+    abortRef.current?.abort();
   }
 
   return (
     <div className="fixed bottom-6 right-6 z-40">
       {open && (
         <div className="frame-corners glass w-80 mb-3 flex flex-col overflow-hidden">
-          <div className="px-4 py-3 border-b border-border font-mono text-xs text-accent">
-            PORTFOLIO ASSISTANT
+          <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+            <span className="font-mono text-xs text-accent">PORTFOLIO ASSISTANT</span>
+            <span className="font-mono text-[0.6rem] text-ink-soft">
+              {isStreaming ? "● thinking" : "● live"}
+            </span>
           </div>
-          <div className="flex-1 max-h-72 overflow-y-auto px-4 py-3 space-y-3">
+
+          <div ref={scrollRef} className="flex-1 max-h-72 overflow-y-auto px-4 py-3 space-y-3">
             {messages.map((m, i) => (
               <p
                 key={i}
-                className={`text-sm leading-relaxed ${
-                  m.role === "bot" ? "text-ink-soft" : "text-ink text-right"
+                className={`text-sm leading-relaxed whitespace-pre-wrap ${
+                  m.role === "assistant" ? "text-ink-soft" : "text-ink text-right"
                 }`}
               >
-                {m.text}
+                {m.content || (isStreaming && i === messages.length - 1 ? "…" : "")}
               </p>
             ))}
+            {error && <p className="text-sm text-accent">{error}</p>}
           </div>
+
           <div className="flex border-t border-border">
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && send()}
               placeholder="Ask something…"
-              className="flex-1 bg-transparent px-4 py-3 text-sm text-ink outline-none placeholder:text-ink-soft"
+              disabled={isStreaming}
+              className="flex-1 bg-transparent px-4 py-3 text-sm text-ink outline-none placeholder:text-ink-soft disabled:opacity-60"
             />
             <button
-              onClick={send}
+              onClick={isStreaming ? stop : send}
               className="font-mono text-xs px-4 text-accent hover:bg-accent-soft transition-colors"
             >
-              SEND
+              {isStreaming ? "STOP" : "SEND"}
             </button>
           </div>
         </div>
