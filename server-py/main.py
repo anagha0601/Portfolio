@@ -32,7 +32,7 @@ async def lifespan(_: FastAPI):
 
 
 limiter = Limiter(key_func=get_remote_address)
-app = FastAPI(title="Portfolio RAG Assistant", lifespan=lifespan)
+app = FastAPI(title="Portfolio RAG Assistant", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(
@@ -82,7 +82,7 @@ async def event_stream(messages: list[dict]):
 
 
 @app.post("/api/chat")
-@limiter.limit("15/minute")
+@limiter.limit("15/minute;150/day")
 async def chat(request: Request, body: ChatRequest):
     messages = [m.model_dump() for m in body.messages]
     return StreamingResponse(
