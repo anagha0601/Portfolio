@@ -1,137 +1,113 @@
 export const profile = {
-  name: "Alex Chen",
-  title: "AI Engineer & Full-Stack Developer",
-  tagline:
-    "I build intelligent products at the intersection of machine learning and modern web experiences.",
-  email: "alex@example.com",
-  location: "San Francisco, CA",
-  availability: "Open to opportunities",
-  social: {
-    github: "https://github.com",
-    linkedin: "https://linkedin.com",
-    twitter: "https://twitter.com",
-  },
-  resumeUrl: "#",
+  name: "Anagha Muthya",
+    roles: ["Software Engineer", "AI / ML Engineer", "Full-Stack Developer", "NLP Engineer", "Data Engineer"],
+  intro:
+    "I build language systems end to end — from speech models that detect stutters to retrieval pipelines and the production apps around them. Two and a half years shipping full-stack software, now a Computational Linguistics master's student at San Jose State.",
+  email: "anagham175@gmail.com",
+  phone: "(408) 569-8113",
+  location: "San Jose, CA",
+  github: "https://github.com/anagha0601/",
+  linkedin: "https://www.linkedin.com/in/anagha-muthya-0b060b237/",
+  medium: "https://medium.com/@anagham175",
 };
 
-export const typingRoles = [
-  "AI Engineer",
-  "ML Researcher",
-  "Full-Stack Developer",
-  "LLM Architect",
-  "Product Builder",
-];
-
-export const about = {
-  bio: [
-    "I'm a software engineer passionate about making AI accessible and useful. With 5+ years of experience, I specialize in building production-grade ML systems, RAG pipelines, and delightful user interfaces.",
-    "Currently focused on agentic workflows, multimodal models, and developer tools that amplify human creativity.",
-  ],
-  highlights: [
-    { label: "Years Experience", value: "5+" },
-    { label: "Projects Shipped", value: "24" },
-    { label: "Models Deployed", value: "12" },
-    { label: "GitHub Stars", value: "2.4k" },
-  ],
-};
-
-export const skills = [
-  {
-    category: "AI & ML",
-    items: ["PyTorch", "LangChain", "OpenAI API", "Hugging Face", "RAG", "Fine-tuning"],
-  },
-  {
-    category: "Languages",
-    items: ["Python", "TypeScript", "Rust", "SQL", "Go"],
-  },
-  {
-    category: "Frontend",
-    items: ["React", "Next.js", "Tailwind CSS", "Three.js", "Framer Motion"],
-  },
-  {
-    category: "Backend & Infra",
-    items: ["FastAPI", "Node.js", "PostgreSQL", "Redis", "Docker", "AWS"],
-  },
+export const nav = [
+  { label: "Projects", href: "#projects" },
+  { label: "Experience", href: "#experience" },
+    { label: "Education", href: "#education" },
+  { label: "Skills", href: "#skills" },
+  { label: "Writing", href: "#writing" },
+  { label: "Contact", href: "#contact" },
 ];
 
 export const projects = [
   {
-    id: 1,
-    title: "NeuralDocs",
-    description:
-      "AI-powered documentation assistant with semantic search, auto-summarization, and context-aware code examples.",
-    tags: ["RAG", "OpenAI", "Next.js", "Pinecone"],
-    featured: true,
-    link: "#",
-    github: "#",
+    tag: "NLP",
+    title: "Research Paper Vetting System",
+    meta: "NLP capstone · Team of 4 · 2025",
+    body: "Fine-tuned SciBERT and benchmarked classical models across 5 quality dimensions — 85.3% F1, 92.9% macro F1. Built a 476-paper annotated dataset and a unified 0–100 scoring system.",
+    tools: ["SciBERT", "HuggingFace", "scikit-learn"],
+    link: "https://github.com/anagha0601/Research-paper-vetting-system",
   },
   {
-    id: 2,
-    title: "VisionFlow",
-    description:
-      "Real-time computer vision pipeline for manufacturing QA — 99.2% defect detection accuracy at 60 FPS.",
-    tags: ["PyTorch", "CUDA", "FastAPI", "React"],
-    featured: true,
-    link: "#",
-    github: "#",
+    tag: "Speech",
+    title: "Disfluency Detection",
+    meta: "Team of 2 · 2025",
+    body: "Multi-encoder Transformer detecting 5 stutter types across 7 encoder combinations (Wav2Vec, Voc2Vec, Whisper). F1 0.829, generalizing to FluencyBank and UCLASS.",
+    tools: ["PyTorch", "Whisper", "Wav2Vec"],
+    link: "https://github.com/atenine/multi-encoder-disfluency-detection",
   },
   {
-    id: 3,
-    title: "Agent Studio",
-    description:
-      "No-code platform for building and deploying multi-agent workflows with tool use, memory, and observability.",
-    tags: ["LangGraph", "TypeScript", "PostgreSQL"],
-    featured: true,
-    link: "#",
-    github: "#",
+    tag: "NLP",
+    title: "Toxic Comment Classification",
+    meta: "Personal project",
+    body: "End-to-end multi-label pipeline — TF-IDF, feature engineering and classical models — for detecting group-targeted hate speech.",
+    tools: ["TF-IDF", "scikit-learn", "Pandas"],
+    link: "https://github.com/anagha0601/Multilabel-toxic-comment-classification",
   },
   {
-    id: 4,
-    title: "SynthVoice",
-    description:
-      "Low-latency voice synthesis API with custom voice cloning and emotion control for interactive apps.",
-    tags: ["Whisper", "TTS", "WebRTC"],
-    featured: false,
-    link: "#",
-    github: "#",
+    tag: "Security",
+    title: "Adaptive AI Honeypot",
+    meta: "Team of 4 · 2025–26",
+    body: "Honeypot-as-a-Service on Azure with an LLM deception engine that fabricates credentials, logs and microservices, plus a live React attack dashboard.",
+    tools: ["Azure", "LangChain", "Flask", "React"],
+    link: "https://github.com/sujay1818/AI-Deception-Layer",
+  },
+  {
+    tag: "Security",
+    title: "Keylogger with ML Anomaly Detection",
+    meta: "First place, College Project Expo",
+    body: "A keylogger built from scratch (keystrokes, screenshots, IP, audio) paired with ML that flags behavioural deviations — full pipeline from collection to detection.",
+    tools: ["Python", "Anomaly detection"],
+    link: "https://github.com/anagha0601/Keylogger",
   },
 ];
 
-export const experience = [
-  {
-    role: "Senior AI Engineer",
-    company: "TechCorp AI",
-    period: "2023 — Present",
-    description:
-      "Lead ML platform team. Shipped RAG infrastructure serving 2M+ queries/month. Reduced inference latency by 40%.",
-  },
-  {
-    role: "ML Engineer",
-    company: "DataScale",
-    period: "2021 — 2023",
-    description:
-      "Built recommendation systems and NLP pipelines. Migrated training workloads to Kubernetes, cutting costs 35%.",
-  },
-  {
-    role: "Software Engineer",
-    company: "StartupXYZ",
-    period: "2019 — 2021",
-    description:
-      "Full-stack development on B2B SaaS product. Introduced CI/CD and observability practices across the team.",
-  },
-];
-
-export const aiResponses: Record<string, string> = {
-  default:
-    "Hi! I'm Alex's AI assistant. Ask me about skills, projects, experience, or how to get in touch.",
-  skills:
-    "Alex specializes in AI/ML (PyTorch, LangChain, RAG), full-stack TypeScript/React, and production ML infrastructure on AWS.",
-  projects:
-    "Featured projects include NeuralDocs (RAG docs assistant), VisionFlow (real-time CV), and Agent Studio (multi-agent platform).",
-  experience:
-    "Alex is a Senior AI Engineer at TechCorp AI with prior roles at DataScale and StartupXYZ — 5+ years shipping ML products.",
-  contact:
-    "Reach Alex at alex@example.com or connect on LinkedIn. Currently open to new opportunities!",
-  hire:
-    "Alex is available for full-time roles, consulting, and interesting AI product collaborations. Let's talk!",
+export const experience = {
+  role: "Full Stack Developer",
+  org: "KrtrimaIQ Cognitive Solutions · Bangalore",
+  span: "Jan 2023 — Jul 2025",
+  points: [
+    "Led the React frontend and Azure AD SSO for a secure document-management app handling financial and land records for 50+ employees, embedded inside Microsoft Teams.",
+    "Built FastAPI endpoints for document retrieval and auth, and Python/MongoDB analytics APIs for a school platform — shipped to production.",
+    "Automated Azure Data Factory ETL pipelines processing 1M+ records a week, with SQL validation ahead of reporting.",
+    "Delivered the onboarding module of a Django HR portal and 5+ Power BI dashboards (data modeling, DAX) for an education NGO and a telecom client.",
+  ],
 };
+
+export const education = [
+  { school: "San Jose State University", degree: "M.S. Computer & Information Science — Computational Linguistics", span: "2025 — now", note: "GPA 3.5 / 4.0" },
+  { school: "Global Academy of Technology", degree: "B.E. Computer Science", span: "2019 — 2023", note: "GPA 8.09 / 10" },
+];
+
+export const skills = [
+  { group: "AI engineering", items: ["LLMs", "RAG", "LangChain", "LangGraph", "LlamaIndex", "AI agents", "Prompt engineering", "Embeddings", "Vector databases", "Fine-tuning", "LLM evaluation"] },
+  { group: "LLM tools & platforms", items: ["Claude Code", "OpenCode", "Ollama", "Hugging Face", "Groq", "Gemini API", "OpenAI API"] },
+  { group: "Machine learning", items: ["PyTorch", "Transformers", "SciBERT", "scikit-learn", "NumPy", "Pandas", "Codex"] },
+  { group: "Comp ling & speech", items: ["Syntax", "Semantics", "NLP", "Speech technology", "ASR", "Whisper", "Wav2Vec"] },
+  { group: "Languages", items: ["Python", "Java", "C++", "SQL", "JavaScript", "TypeScript", "HTML / CSS"] },
+  { group: "Backend & frontend", items: ["FastAPI", "Django", "Flask", "REST APIs", "React", "Tailwind", "Material-UI"] },
+  { group: "Data & cloud", items: ["Azure", "AWS", "Azure Data Factory", "ETL pipelines", "PostgreSQL", "MongoDB", "Power BI", "Docker", "Git"] },
+];
+export const writing = [
+  {
+    title: "Exploring Power BI as a Career Option as a Fresher",
+    link: "https://medium.com/@anagham175/exploring-powerbi-as-a-career-option-as-a-fresher-eb95f45feb58",
+  },
+  {
+    title: "Integrating Microsoft Teams with a React App: Process, Challenges, and Lessons Learned",
+    link: "https://medium.com/@anagham175/integrating-microsoft-teams-with-a-react-app-process-challenges-and-lessons-learned-a568d6bc3928",
+  },
+];
+
+export const suggestedQuestions = [
+  "Tell me about her experience",
+  "What projects has she built?",
+  "What has she built for speech?",
+  "Any security projects?",
+  "What are her skills?",
+  "What's her education?",
+  "Tell me about her cloud and ETL work",
+  "Where can I read her writing?",
+  "How do I contact her?",
+];

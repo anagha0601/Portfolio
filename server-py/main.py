@@ -1,49 +1,44 @@
 import json
+import logging
 import os
+from contextlib import asynccontextmanager
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from groq import Groq
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
-from resume_data import RESUME_TEXT
-
 load_dotenv()
+logging.basicConfig(level=logging.INFO)
+log = logging.getLogger("api")
 
-GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
-if not GROQ_API_KEY:
-    raise RuntimeError("Missing GROQ_API_KEY — copy .env.example to .env and fill it in.")
+if not (os.getenv("GEMINI_API_KEY") or os.getenv("GROQ_API_KEY")):
+    raise RuntimeError("Set GEMINI_API_KEY (or GROQ_API_KEY) in server-py/.env or your host's env vars.")
 
-MODEL = "llama-3.3-70b-versatile"  # swap to "llama-3.1-8b-instant" for faster/cheaper
-MAX_TOKENS = 400
-MAX_HISTORY_MESSAGES = 12  # keep the request small & the assistant on-topic
+from rag.pipeline import RagPipeline  # noqa: E402  (after env is loaded)
 
-# The model is grounded ENTIRELY on resume_data.py — nothing here is hand-typed
-# facts, so updating the resume file is the only thing needed to keep answers current.
-SYSTEM_PROMPT = f"""You are the portfolio assistant embedded on Anagha Muthya's personal website.
-Answer visitor questions ONLY using the resume text below — it is your complete and only source of
-truth. Be concise (2-4 sentences), friendly, and specific.
-If a question can't be answered from this resume, say you don't have that detail and suggest
-emailing anagham175@gmail.com. Never invent experience, dates, numbers, or details not present below.
+pipeline: RagPipeline | None = None
 
---- RESUME START ---
-{RESUME_TEXT}
---- RESUME END ---"""
 
-client = Groq(api_key=GROQ_API_KEY)
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    global pipeline
+    pipeline = RagPipeline()  # builds the index once at startup
+    yield
+
+
 limiter = Limiter(key_func=get_remote_address)
-
-app = FastAPI(title="Portfolio AI Assistant API")
+app = FastAPI(title="Portfolio RAG Assistant", lifespan=lifespan)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # tighten this to your deployed frontend origin in production
+    # Set ALLOWED_ORIGINS="https://your-site.vercel.app" in production.
+    allow_origins=[o.strip() for o in os.getenv("ALLOWED_ORIGINS", "*").split(",")],
     allow_methods=["POST", "GET"],
     allow_headers=["*"],
 )
@@ -51,64 +46,62 @@ app.add_middleware(
 
 class ChatMessage(BaseModel):
     role: str
-    content: str
+    content: str = Field(min_length=1, max_length=1000)
 
     @field_validator("role")
     @classmethod
-    def role_must_be_valid(cls, v: str) -> str:
+    def valid_role(cls, v: str) -> str:
         if v not in ("user", "assistant"):
             raise ValueError("role must be 'user' or 'assistant'")
         return v
 
 
 class ChatRequest(BaseModel):
-    messages: list[ChatMessage]
+    messages: list[ChatMessage] = Field(min_length=1, max_length=30)
 
     @field_validator("messages")
     @classmethod
-    def messages_not_empty(cls, v: list[ChatMessage]) -> list[ChatMessage]:
-        if not v:
-            raise ValueError("messages must be a non-empty array")
+    def last_is_user(cls, v: list[ChatMessage]) -> list[ChatMessage]:
+        if v[-1].role != "user":
+            raise ValueError("last message must be from the user")
         return v
 
 
-def sse_event(payload: dict) -> str:
+def sse(payload: dict) -> str:
     return f"data: {json.dumps(payload)}\n\n"
 
 
-def stream_groq_response(messages: list[ChatMessage]):
-    trimmed = messages[-MAX_HISTORY_MESSAGES:]
-    groq_messages = [{"role": "system", "content": SYSTEM_PROMPT}] + [
-        {"role": m.role, "content": m.content} for m in trimmed
-    ]
-
+async def event_stream(messages: list[dict]):
     try:
-        stream = client.chat.completions.create(
-            model=MODEL,
-            max_tokens=MAX_TOKENS,
-            messages=groq_messages,
-            stream=True,
-        )
-        for chunk in stream:
-            text = chunk.choices[0].delta.content
-            if text:
-                yield sse_event({"text": text})
+        async for event in pipeline.stream(messages):
+            yield sse(event)
         yield "data: [DONE]\n\n"
-    except Exception as exc:  # noqa: BLE001 — surface any provider error to the client
-        print(f"Groq stream error: {exc}")
-        yield sse_event({"error": "The assistant hit a snag. Try again."})
+    except Exception as exc:  # noqa: BLE001
+        log.exception("chat stream failed: %s", exc)
+        yield sse({"error": "The assistant hit a snag. Try again."})
 
 
 @app.post("/api/chat")
 @limiter.limit("15/minute")
 async def chat(request: Request, body: ChatRequest):
+    messages = [m.model_dump() for m in body.messages]
     return StreamingResponse(
-        stream_groq_response(body.messages),
+        event_stream(messages),
         media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache", "Connection": "keep-alive"},
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+@app.get("/api/search")
+@limiter.limit("30/minute")
+async def search(request: Request, q: str = Query(min_length=2, max_length=200)):
+    """Inspect what the retriever returns for a query (handy for debugging and demos)."""
+    docs = pipeline.retriever.retrieve(q, k=4)
+    return {"mode": pipeline.retriever.mode,
+            "results": [{"label": d.metadata["label"], "text": d.page_content[:240]} for d in docs]}
 
 
 @app.get("/api/health")
 async def health():
-    return {"ok": True}
+    return {"ok": True, "retrieval": pipeline.retriever.mode if pipeline else None,
+            "chunks": len(pipeline.chunks) if pipeline else 0}

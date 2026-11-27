@@ -1,64 +1,29 @@
-# AI Portfolio Template
+# Portfolio RAG assistant
 
-A modern, AI-themed developer portfolio built with **React**, **Vite**, and **Tailwind CSS**.
+FastAPI + LangChain. Answers questions about Anagha from `knowledge/resume.md`.
 
-![AI Portfolio](https://img.shields.io/badge/AI-Portfolio-22d3ee?style=for-the-badge)
+Pipeline: markdown-aware chunking -> hybrid retrieval (BM25 + `bge-small` embeddings, Reciprocal Rank
+Fusion) -> history-aware query rewrite (small model) -> grounded answer streamed from Groq over SSE,
+with the retrieved sources sent first so the UI can show them.
 
-## Features
+## Run locally
+    python -m venv venv && venv\Scripts\activate      # source venv/bin/activate on mac/linux
+    pip install -r requirements.txt
+    copy .env.example .env                             # then put your GROQ_API_KEY in it
+    uvicorn main:app --reload --port 3001
 
-- **Dark futuristic design** — cyan/violet gradients, glassmorphism, animated grid background
-- **AI typing hero** — cycles through roles with a typewriter effect
-- **Floating AI assistant** — interactive chat widget with quick prompts (demo responses)
-- **Fully responsive** — mobile-first layout with collapsible navigation
-- **Easy to customize** — all content lives in `src/data/portfolio.ts`
-- **Production-ready** — TypeScript, fast Vite builds, zero runtime dependencies
+Check retrieval without spending LLM calls: http://localhost:3001/api/search?q=stutter
 
-## Sections
+## Update what the bot knows
+Edit `knowledge/resume.md` (use `##` sections and `###` per project/job), redeploy. Nothing else changes.
 
-| Section     | Description                          |
-| ----------- | ------------------------------------ |
-| Hero        | Name, typing roles, CTA buttons      |
-| About       | Bio, stats, terminal-style snippet   |
-| Skills      | Categorized tech stack tags          |
-| Projects    | Featured project cards with links    |
-| Experience  | Timeline of roles                    |
-| Contact     | Form + email/location                |
-| AI Chat     | Floating assistant (bottom-right)    |
+## Test / evaluate
+    pip install pytest
+    python -m pytest -q tests          # API contract, streaming, validation
+    python -m eval.run_eval            # retrieval hit@4 on 14 questions (bm25 and hybrid)
 
-## Quick Start
-
-```bash
-npm install
-npm run dev
-```
-
-Open [http://localhost:5173](http://localhost:5173) in your browser.
-
-## Customize
-
-Edit `src/data/portfolio.ts` to update:
-
-- Your name, title, bio, and social links
-- Skills and project listings
-- Work experience
-- AI assistant responses
-
-Replace placeholder links (`#`) with your real GitHub, LinkedIn, and project URLs.
-
-## Build for Production
-
-```bash
-npm run build
-npm run preview
-```
-
-## Tech Stack
-
-- [React 19](https://react.dev/)
-- [Vite 8](https://vite.dev/)
-- [Tailwind CSS 4](https://tailwindcss.com/)
-- [TypeScript](https://www.typescriptlang.org/)
-
-## License
-
-MIT — use freely for your personal portfolio.
+## Deploy on Render
+Root directory `server-py`.  Build: `pip install -r requirements.txt && python -m rag.warmup`
+Start: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+Env: `GEMINI_API_KEY` (or `GROQ_API_KEY`), `ALLOWED_ORIGINS=https://<your-vercel-url>`.
+If the free instance runs out of memory, set `RAG_MODE=bm25` (keyword retrieval only).

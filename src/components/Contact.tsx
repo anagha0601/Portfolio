@@ -1,33 +1,22 @@
+import { profile } from "../data/portfolio";
+import { Reveal } from "./Reveal";
+
 export function Contact() {
   return (
-    <section id="contact" className="max-w-6xl mx-auto px-6 py-24 border-t border-border">
-      <div className="grid md:grid-cols-[120px_1fr] gap-8">
-        <p className="font-mono text-xs text-accent tracking-[0.2em]">§ CONTACT</p>
-        <div className="frame-corners glass p-10 text-center md:text-left">
-          <h2 className="font-display text-3xl sm:text-4xl text-ink font-semibold">
-            Let's build something that ships.
-          </h2>
-          <p className="text-ink-soft mt-4 max-w-lg">
-            Open to ML, NLP, and full-stack internship roles. If there's a fit, I'd love to hear
-            from you.
-          </p>
-          <div className="flex flex-wrap gap-4 justify-center md:justify-start mt-8">
-            <a
-              href="mailto:anagham175@gmail.com"
-              className="font-mono text-xs px-5 py-3 bg-accent text-surface font-medium hover:opacity-90 transition-opacity"
-            >
-              anagham175@gmail.com
-            </a>
-            <span className="font-mono text-xs px-5 py-3 border border-border text-ink-soft">
-              (408) 569-8113
-            </span>
-          </div>
-          <div className="flex gap-6 justify-center md:justify-start mt-6 font-mono text-xs text-ink-soft">
-            <a href="https://www.linkedin.com/in/anagha-muthya-0b060b237/" className="hover:text-accent transition-colors">LinkedIn ↗</a>
-            <a href="https://github.com/anagha0601/" className="hover:text-accent transition-colors">GitHub ↗</a>
-          </div>
+    <footer id="contact" className="relative mx-auto max-w-6xl px-5 pb-28 pt-10 md:px-8">
+      <Reveal className="glass relative overflow-hidden px-6 py-16 text-center md:py-20">
+        <div aria-hidden className="absolute left-1/2 top-0 h-48 w-96 -translate-x-1/2 rounded-full bg-violet/40 blur-[90px]" />
+        <p className="relative font-mono text-xs uppercase tracking-[0.2em] text-orchid">Contact</p>
+        <h2 className="relative mt-3 font-display text-4xl font-bold md:text-6xl">Let's build something</h2>
+        <a href={`mailto:${profile.email}`} className="btn-glow relative mt-8 inline-block break-all rounded-full px-8 py-3 text-sm font-medium text-white">{profile.email}</a>
+        <p className="relative mt-6 text-sm text-soft">{profile.phone} · {profile.location}</p>
+        <div className="relative mt-4 flex justify-center gap-6 font-mono text-xs text-soft">
+          <a href={profile.github} target="_blank" rel="noreferrer" className="hover:text-ink">GitHub</a>
+          <a href={profile.linkedin} target="_blank" rel="noreferrer" className="hover:text-ink">LinkedIn</a>
+          <a href={profile.medium} target="_blank" rel="noreferrer" className="hover:text-ink">Medium</a>
         </div>
-      </div>
-    </section>
+      </Reveal>
+      <p className="mt-6 text-center font-mono text-xs text-soft">© {new Date().getFullYear()} Anagha Muthya</p>
+    </footer>
   );
 }

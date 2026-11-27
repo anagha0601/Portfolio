@@ -1,31 +1,26 @@
-import { AIAssistant } from "./components/AIAssistant";
-import { About } from "./components/About";
-import { BackgroundGrid } from "./components/BackgroundGrid";
-import { Blog } from "./components/Blog";
+import { ChatDock } from "./components/ChatDock";
 import { Contact } from "./components/Contact";
-import { Experience } from "./components/Experience";
-import { Footer } from "./components/Footer";
+import { Education, Experience } from "./components/Experience";
+import { Header } from "./components/Header";
 import { Hero } from "./components/Hero";
-import { Navbar } from "./components/Navbar";
 import { Projects } from "./components/Projects";
 import { Skills } from "./components/Skills";
+import { Writing } from "./components/Writing";
 
 export default function App() {
   return (
     <>
-      <BackgroundGrid />
-      <Navbar />
+      <Header />
       <main>
         <Hero />
-        <About />
-        <Skills />
         <Projects />
-        <Blog />
         <Experience />
-        <Contact />
+        <Education />
+        <Skills />
+        <Writing />
       </main>
-      <Footer />
-      <AIAssistant />
+      <Contact />
+      <ChatDock />
     </>
   );
 }
